@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}按城市查看 - 美团医美数据可视化系统{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <h4 class="mb-4"><i class="bi bi-building"></i> 按城市查看</h4>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <select id="city-select" class="form-select form-select-lg">
+                <option value="">-- 请选择城市 --</option>
+                {% for c in cities %}
+                <option value="{{ c }}">{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div id="charts-area" style="display: none;">
+        <div class="row mb-4">
+            <div class="col-md-12 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white fw-bold">
+                        <i class="bi bi-bar-chart"></i> 品类销量分布
+                    </div>
+                    <div class="card-body">
+                        <div id="chart-cat-sales" style="height: 350px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white fw-bold">
+                        <i class="bi bi-pie-chart"></i> 价格带分布
+                    </div>
+                    <div class="card-body">
+                        <div id="chart-price-dist" style="height: 350px;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white fw-bold">
+                        <i class="bi bi-pie-chart-fill"></i> 门店类型对比
+                    </div>
+                    <div class="card-body">
+                        <div id="chart-store-dist" style="height: 350px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var chartCatSales, chartPriceDist, chartStoreDist;
+var chartsArea = document.getElementById('charts-area');
+var citySelect = document.getElementById('city-select');
+var ENABLE_CHART_REBUILD_ON_CHANGE = false;
+var CHART_LOADING_OPTIONS = {
+    text: '加载中...',
+    maskColor: 'rgba(255, 255, 255, 0.08)',
+    textColor: '#666',
+    color: '#5470c6'
+};
+
+function initChartsIfNeeded(forceRebuild) {
+    if (forceRebuild) {
+        if (chartCatSales) {
+            chartCatSales.dispose();
+            chartCatSales = null;
+        }
+        if (chartPriceDist) {
+            chartPriceDist.dispose();
+            chartPriceDist = null;
+        }
+        if (chartStoreDist) {
+            chartStoreDist.dispose();
+            chartStoreDist = null;
+        }
+    }
+
+    if (!chartCatSales) {
+        chartCatSales = echarts.init(document.getElementById('chart-cat-sales'));
+    }
+    if (!chartPriceDist) {
+        chartPriceDist = echarts.init(document.getElementById('chart-price-dist'));
+    }
+    if (!chartStoreDist) {
+        chartStoreDist = echarts.init(document.getElementById('chart-store-dist'));
+    }
+}
+
+function resizeCharts() {
+    if (chartCatSales) chartCatSales.resize();
+    if (chartPriceDist) chartPriceDist.resize();
+    if (chartStoreDist) chartStoreDist.resize();
+}
+
+function showChartsLoading(forceRebuild) {
+    initChartsIfNeeded(forceRebuild);
+    chartsArea.style.display = 'block';
+    requestAnimationFrame(function() {
+        resizeCharts();
+        chartCatSales.showLoading('default', CHART_LOADING_OPTIONS);
+        chartPriceDist.showLoading('default', CHART_LOADING_OPTIONS);
+        chartStoreDist.showLoading('default', CHART_LOADING_OPTIONS);
+    });
+}
+
+function hideChartsLoading() {
+    if (chartCatSales) chartCatSales.hideLoading();
+    if (chartPriceDist) chartPriceDist.hideLoading();
+    if (chartStoreDist) chartStoreDist.hideLoading();
+}
+
+function loadCityData(city) {
+    if (!city) {
+        chartsArea.style.display = 'none';
+        return;
+    }
+    showChartsLoading(ENABLE_CHART_REBUILD_ON_CHANGE);
+    var refreshToken = Date.now();
+
+    fetch('/api/chart/city?city=' + encodeURIComponent(city) + '&_r=' + refreshToken)
+        .then(r => r.json())
+        .then(data => {
+            // 品类销量柱状图
+            chartCatSales.setOption({
+                tooltip: { trigger: 'axis' },
+                color: ['#5470c6'],
+                xAxis: {
+                    type: 'category',
+                    data: data.category_sales.names,
+                    axisLabel: { interval: 0, rotate: 15 }
+                },
+                yAxis: { type: 'value', name: '月销量' },
+                series: [{
+                    type: 'bar',
+                    data: data.category_sales.values,
+                    barWidth: '50%',
+                    itemStyle: { borderRadius: [4, 4, 0, 0] },
+                    label: { show: true, position: 'top' }
+                }],
+                grid: { left: '10%', right: '5%', bottom: '15%' }
+            }, true);
+
+            // 价格带饼图
+            chartPriceDist.setOption({
+                tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                legend: { bottom: '0%', type: 'scroll' },
+                series: [{
+                    type: 'pie',
+                    radius: ['35%', '65%'],
+                    center: ['50%', '45%'],
+                    itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+                    label: { show: true, formatter: '{b}\n{d}%' },
+                    data: data.price_distribution.data
+                }]
+            }, true);
+
+            // 门店类型饼图
+            chartStoreDist.setOption({
+                tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                legend: { bottom: '0%' },
+                color: ['#5470c6', '#ee6666'],
+                series: [{
+                    type: 'pie',
+                    radius: ['35%', '65%'],
+                    center: ['50%', '45%'],
+                    itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+                    label: { show: true, formatter: '{b}\n{c}个 ({d}%)' },
+                    data: data.store_distribution.data
+                }]
+            }, true);
+        })
+        .catch(() => {
+            chartCatSales.clear();
+            chartPriceDist.clear();
+            chartStoreDist.clear();
+        })
+        .finally(() => {
+            hideChartsLoading();
+            requestAnimationFrame(resizeCharts);
+        });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    window.addEventListener('resize', resizeCharts);
+    if (citySelect.options.length > 1) {
+        citySelect.selectedIndex = 1;
+        loadCityData(citySelect.value);
+    }
+});
+
+citySelect.addEventListener('change', function() {
+    loadCityData(this.value);
+});
+</script>
+{% endblock %}

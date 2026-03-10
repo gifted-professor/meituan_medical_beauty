@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+{% block title %}数据概览 - 美团医美数据可视化系统{% endblock %}
+
+{% block extra_css %}
+<style>
+/* 数字滚动动画 */
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.stat-num { animation: fadeUp .6s ease both; }
+
+/* 图表卡片悬浮 */
+.viz-card {
+    border: none !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 12px rgba(0,0,0,.07) !important;
+    overflow: hidden;
+    transition: box-shadow .25s, transform .25s;
+}
+.viz-card:hover {
+    box-shadow: 0 6px 22px rgba(0,0,0,.12) !important;
+    transform: translateY(-2px);
+}
+.viz-card .card-header {
+    background: #fff;
+    border-bottom: 1px solid #f0f3f8;
+    font-weight: 600;
+    font-size: .9rem;
+    color: #2d3748;
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+.viz-badge {
+    font-size: .67rem;
+    background: #ebf4ff;
+    color: #3182ce;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-left: auto;
+    font-weight: 500;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <h4 class="mb-4"><i class="bi bi-speedometer2"></i> 数据概览仪表盘</h4>
+
+    <!-- 概览卡片 -->
+    <div class="row mb-4" id="overview-cards">
+        <div class="col-md-3 mb-3">
+            <div class="card border-0 shadow-sm card-stat bg-primary bg-gradient text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-1 text-white-50">总项目数</h6>
+                            <h3 class="mb-0 stat-num" id="stat-total">-</h3>
+                        </div>
+                        <i class="bi bi-collection" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-0 shadow-sm card-stat bg-success bg-gradient text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-1 text-white-50">总销量</h6>
+                            <h3 class="mb-0 stat-num" id="stat-sales">-</h3>
+                        </div>
+                        <i class="bi bi-cart-check" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-0 shadow-sm card-stat bg-warning bg-gradient text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-1 text-white-50">平均评分</h6>
+                            <h3 class="mb-0 stat-num" id="stat-rating">-</h3>
+                        </div>
+                        <i class="bi bi-star-half" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-0 shadow-sm card-stat bg-info bg-gradient text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-1 text-white-50">平均折扣率</h6>
+                            <h3 class="mb-0 stat-num" id="stat-discount">-</h3>
+                        </div>
+                        <i class="bi bi-percent" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="row mb-4">
+        <div class="col-md-6 mb-4">
+            <div class="card viz-card">
+                <div class="card-header">
+                    <i class="bi bi-bar-chart" style="color:#5470c6"></i> 热门品类 TOP5（月销量）
+                    <span class="viz-badge">渐变柱状图</span>
+                </div>
+                <div class="card-body">
+                    <div id="chart-top-categories" style="height: 340px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card viz-card">
+                <div class="card-header">
+                    <i class="bi bi-bar-chart-steps" style="color:#38a169"></i> 城市销量排名 TOP10
+                    <span class="viz-badge">渐变柱状图</span>
+                </div>
+                <div class="card-body">
+                    <div id="chart-top-cities" style="height: 340px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card viz-card">
+                <div class="card-header">
+                    <i class="bi bi-pie-chart" style="color:#dd6b20"></i> 价格带分布
+                    <span class="viz-badge">环形图</span>
+                </div>
+                <div class="card-body">
+                    <div id="chart-price-dist" style="height: 340px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card viz-card">
+                <div class="card-header">
+                    <i class="bi bi-pie-chart-fill" style="color:#805ad5"></i> 门店类型对比
+                    <span class="viz-badge">玫瑰图</span>
+                </div>
+                <div class="card-body">
+                    <div id="chart-store-dist" style="height: 340px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    /* 数字滚动动画 */
+    function animateCount(el, target, compact) {
+        if (typeof el === 'string') el = document.getElementById(el);
+        if (!el || target === 0) { if (el) el.textContent = '0'; return; }
+        var duration = 1000, startTime = null;
+        function step(ts) {
+            if (!startTime) startTime = ts;
+            var p = Math.min((ts - startTime) / duration, 1);
+            var val = Math.floor(p * target);
+            el.textContent = compact && val >= 10000
+                ? (val / 10000).toFixed(1) + '万'
+                : val.toLocaleString();
+            if (p < 1) requestAnimationFrame(step);
+            else el.textContent = compact && target >= 10000
+                ? (target / 10000).toFixed(1) + '万'
+                : target.toLocaleString();
+        }
+        requestAnimationFrame(step);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        fetch('/api/chart/overview')
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                var ov = data.overview;
+
+                /* 指标卡数字动画 */
+                animateCount('stat-total', ov.total_projects);
+                animateCount('stat-sales', ov.total_sales, true);
+                document.getElementById('stat-rating').textContent = ov.avg_rating || '--';
+                document.getElementById('stat-discount').textContent = ((ov.avg_discount || 0) * 100).toFixed(1) + '%';
+
+                var charts = [];
+
+                /* 热门品类 TOP5 渐变柱状图 */
+                var catChart = echarts.init(document.getElementById('chart-top-categories'));
+                charts.push(catChart);
+                catChart.setOption({
+                    tooltip: { trigger: 'axis', formatter: '{b}：{c} 单' },
+                    grid: { left: '8%', right: '5%', bottom: '18%', top: '8%' },
+                    xAxis: {
+                        type: 'category',
+                        data: data.top_categories.names,
+                        axisLabel: { interval: 0, rotate: 15, fontSize: 11 }
+                    },
+                    yAxis: { type: 'value', name: '月销量' },
+                    series: [{
+                        type: 'bar',
+                        data: data.top_categories.values,
+                        barWidth: '50%',
+                        itemStyle: {
+                            borderRadius: [6, 6, 0, 0],
+                            color: {
+                                type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+                                colorStops: [
+                                    { offset: 0, color: '#5470c6' },
+                                    { offset: 1, color: '#91b7f5' }
+                                ]
+                            }
+                        },
+                        label: { show: true, position: 'top', fontSize: 11, color: '#555' }
+                    }]
+                });
+
+                /* 城市 TOP10 渐变横向柱状图 */
+                var cityChart = echarts.init(document.getElementById('chart-top-cities'));
+                charts.push(cityChart);
+                var cityNames = data.top_cities.names.slice().reverse();
+                var cityValues = data.top_cities.values.slice().reverse();
+                cityChart.setOption({
+                    tooltip: { trigger: 'axis', formatter: '{b}：{c} 单' },
+                    grid: { left: '1%', right: '12%', bottom: '5%', top: '4%', containLabel: true },
+                    xAxis: { type: 'value', axisLabel: { fontSize: 11 } },
+                    yAxis: { type: 'category', data: cityNames, axisLabel: { fontSize: 12, color: '#4a5568' } },
+                    series: [{
+                        type: 'bar',
+                        data: cityValues,
+                        barWidth: '58%',
+                        itemStyle: {
+                            borderRadius: [0, 6, 6, 0],
+                            color: {
+                                type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
+                                colorStops: [
+                                    { offset: 0, color: '#68d391' },
+                                    { offset: 1, color: '#38a169' }
+                                ]
+                            }
+                        },
+                        label: { show: true, position: 'right', fontSize: 11, color: '#718096' }
+                    }]
+                });
+
+                /* 价格带环形图 */
+                var priceChart = echarts.init(document.getElementById('chart-price-dist'));
+                charts.push(priceChart);
+                priceChart.setOption({
+                    tooltip: { trigger: 'item', formatter: '{b}：{c}（{d}%）' },
+                    legend: { bottom: '2%', type: 'scroll', textStyle: { fontSize: 11 } },
+                    color: ['#5470c6','#91cc75','#fac858','#ee6666','#73c0de','#3ba272','#fc8452','#9a60b4','#ea7ccc'],
+                    series: [{
+                        type: 'pie',
+                        radius: ['38%', '65%'],
+                        center: ['50%', '44%'],
+                        avoidLabelOverlap: true,
+                        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+                        label: { show: true, formatter: '{b}\n{d}%', fontSize: 11 },
+                        data: data.price_distribution.data
+                    }]
+                });
+
+                /* 门店类型玫瑰图 */
+                var storeChart = echarts.init(document.getElementById('chart-store-dist'));
+                charts.push(storeChart);
+                storeChart.setOption({
+                    tooltip: { trigger: 'item', formatter: '{b}：{c}个（{d}%）' },
+                    legend: { bottom: '2%', textStyle: { fontSize: 11 } },
+                    color: ['#5470c6','#ee6666','#73c0de','#fac858'],
+                    series: [{
+                        type: 'pie',
+                        radius: ['20%', '65%'],
+                        center: ['50%', '44%'],
+                        roseType: 'area',
+                        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+                        label: { show: true, formatter: '{b}\n{c}个 ({d}%)', fontSize: 11 },
+                        data: data.store_distribution.data
+                    }]
+                });
+
+                /* 响应式 */
+                window.addEventListener('resize', function () {
+                    charts.forEach(function (c) { c.resize(); });
+                });
+            });
+    });
+}());
+</script>
+{% endblock %}

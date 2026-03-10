@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}按价格带查看 - 美团医美数据可视化系统{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <h4 class="mb-4"><i class="bi bi-currency-yen"></i> 按价格带查看</h4>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <select id="price-select" class="form-select form-select-lg">
+                <option value="">-- 请选择价格带 --</option>
+                {% for pr in price_ranges %}
+                <option value="{{ pr }}">{{ pr }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div id="charts-area" style="display: none;">
+        <div class="row mb-4">
+            <div class="col-md-6 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white fw-bold">
+                        <i class="bi bi-bar-chart"></i> 品类分布
+                    </div>
+                    <div class="card-body">
+                        <div id="chart-cat-dist" style="height: 350px;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white fw-bold">
+                        <i class="bi bi-bar-chart-steps"></i> 城市分布 TOP10
+                    </div>
+                    <div class="card-body">
+                        <div id="chart-city-dist" style="height: 350px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-12 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white fw-bold">
+                        <i class="bi bi-graph-up"></i> 折扣率分布
+                    </div>
+                    <div class="card-body">
+                        <div id="chart-discount" style="height: 350px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var chartCatDist, chartCityDist, chartDiscount;
+var chartsArea = document.getElementById('charts-area');
+var priceSelect = document.getElementById('price-select');
+var ENABLE_CHART_REBUILD_ON_CHANGE = false;
+var CHART_LOADING_OPTIONS = {
+    text: '加载中...',
+    maskColor: 'rgba(255, 255, 255, 0.08)',
+    textColor: '#666',
+    color: '#5470c6'
+};
+
+function initChartsIfNeeded(forceRebuild) {
+    if (forceRebuild) {
+        if (chartCatDist) {
+            chartCatDist.dispose();
+            chartCatDist = null;
+        }
+        if (chartCityDist) {
+            chartCityDist.dispose();
+            chartCityDist = null;
+        }
+        if (chartDiscount) {
+            chartDiscount.dispose();
+            chartDiscount = null;
+        }
+    }
+
+    if (!chartCatDist) {
+        chartCatDist = echarts.init(document.getElementById('chart-cat-dist'));
+    }
+    if (!chartCityDist) {
+        chartCityDist = echarts.init(document.getElementById('chart-city-dist'));
+    }
+    if (!chartDiscount) {
+        chartDiscount = echarts.init(document.getElementById('chart-discount'));
+    }
+}
+
+function resizeCharts() {
+    if (chartCatDist) chartCatDist.resize();
+    if (chartCityDist) chartCityDist.resize();
+    if (chartDiscount) chartDiscount.resize();
+}
+
+function showChartsLoading(forceRebuild) {
+    initChartsIfNeeded(forceRebuild);
+    chartsArea.style.display = 'block';
+    requestAnimationFrame(function() {
+        resizeCharts();
+        chartCatDist.showLoading('default', CHART_LOADING_OPTIONS);
+        chartCityDist.showLoading('default', CHART_LOADING_OPTIONS);
+        chartDiscount.showLoading('default', CHART_LOADING_OPTIONS);
+    });
+}
+
+function hideChartsLoading() {
+    if (chartCatDist) chartCatDist.hideLoading();
+    if (chartCityDist) chartCityDist.hideLoading();
+    if (chartDiscount) chartDiscount.hideLoading();
+}
+
+function loadPriceData(pr) {
+    if (!pr) {
+        chartsArea.style.display = 'none';
+        return;
+    }
+    showChartsLoading(ENABLE_CHART_REBUILD_ON_CHANGE);
+    var refreshToken = Date.now();
+
+    fetch('/api/chart/price?price_range=' + encodeURIComponent(pr) + '&_r=' + refreshToken)
+        .then(r => r.json())
+        .then(data => {
+            // 品类分布柱状图
+            chartCatDist.setOption({
+                tooltip: { trigger: 'axis' },
+                color: ['#5470c6'],
+                xAxis: {
+                    type: 'category',
+                    data: data.category_distribution.names,
+                    axisLabel: { interval: 0, rotate: 15 }
+                },
+                yAxis: { type: 'value', name: '项目数量' },
+                series: [{
+                    type: 'bar',
+                    data: data.category_distribution.values,
+                    barWidth: '50%',
+                    itemStyle: { borderRadius: [4, 4, 0, 0] },
+                    label: { show: true, position: 'top' }
+                }],
+                grid: { left: '10%', right: '5%', bottom: '15%' }
+            }, true);
+
+            // 城市分布横向柱状图
+            var cityNames = data.city_distribution.names.slice().reverse();
+            var cityValues = data.city_distribution.values.slice().reverse();
+            chartCityDist.setOption({
+                tooltip: { trigger: 'axis' },
+                color: ['#91cc75'],
+                xAxis: { type: 'value', name: '项目数量' },
+                yAxis: {
+                    type: 'category',
+                    data: cityNames,
+                    axisLabel: { fontSize: 12 }
+                },
+                series: [{
+                    type: 'bar',
+                    data: cityValues,
+                    barWidth: '60%',
+                    itemStyle: { borderRadius: [0, 4, 4, 0] },
+                    label: { show: true, position: 'right' }
+                }],
+                grid: { left: '15%', right: '15%', bottom: '5%', top: '5%' }
+            }, true);
+
+            // 折扣率分布折线图
+            chartDiscount.setOption({
+                tooltip: { trigger: 'axis' },
+                color: ['#73c0de'],
+                xAxis: {
+                    type: 'category',
+                    data: data.discount_distribution.rates.map(r => (r * 100).toFixed(0) + '%'),
+                    name: '折扣率'
+                },
+                yAxis: { type: 'value', name: '项目数量' },
+                series: [{
+                    type: 'line',
+                    data: data.discount_distribution.counts,
+                    smooth: true,
+                    areaStyle: { opacity: 0.3 },
+                    symbol: 'circle',
+                    symbolSize: 6
+                }],
+                grid: { left: '10%', right: '5%', bottom: '10%' }
+            }, true);
+        })
+        .catch(() => {
+            chartCatDist.clear();
+            chartCityDist.clear();
+            chartDiscount.clear();
+        })
+        .finally(() => {
+            hideChartsLoading();
+            requestAnimationFrame(resizeCharts);
+        });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    window.addEventListener('resize', resizeCharts);
+    if (priceSelect.options.length > 1) {
+        priceSelect.selectedIndex = 1;
+        loadPriceData(priceSelect.value);
+    }
+});
+
+priceSelect.addEventListener('change', function() {
+    loadPriceData(this.value);
+});
+</script>
+{% endblock %}

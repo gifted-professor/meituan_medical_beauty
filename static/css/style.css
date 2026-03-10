@@ -1,0 +1,106 @@
+/* 美团医美数据可视化系统 - 自定义样式 */
+
+/* 主内容区偏移导航栏高度 */
+.main-content {
+    padding-top: 70px;
+    min-height: 100vh;
+    background-color: #f5f7fa;
+}
+
+/* 页面淡入动画 */
+@keyframes pageIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.main-content > .container-fluid {
+    animation: pageIn .4s ease both;
+}
+
+/* 统计卡片 */
+.card-stat {
+    transition: transform 0.2s, box-shadow 0.2s;
+    border-radius: 12px !important;
+}
+.card-stat:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0,0,0,.15) !important;
+}
+
+/* 卡片基础 */
+.card {
+    border-radius: 10px;
+}
+.card-header {
+    border-radius: 10px 10px 0 0 !important;
+}
+
+/* 通用图表卡片悬浮（非大屏专用） */
+.card.border-0.shadow-sm {
+    transition: box-shadow .25s, transform .25s;
+}
+.card.border-0.shadow-sm:hover {
+    box-shadow: 0 6px 20px rgba(0,0,0,.11) !important;
+    transform: translateY(-2px);
+}
+
+/* 登录/注册页面背景 */
+body {
+    background-color: #f5f7fa;
+}
+
+/* 表格样式 */
+.table th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* 导航栏高亮 */
+.navbar .nav-link.active {
+    font-weight: 600;
+    position: relative;
+}
+.navbar .nav-link.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 20px;
+    height: 3px;
+    background: #fff;
+    border-radius: 2px;
+}
+
+/* 下拉选择框 */
+.form-select-lg {
+    font-size: 1rem;
+    padding: 0.6rem 1rem;
+}
+
+/* 图表卡片宽度 */
+.card-body [id^="chart-"] {
+    width: 100%;
+}
+
+/* 按钮样式 */
+.btn {
+    border-radius: 6px;
+    transition: transform .15s;
+}
+.btn:active {
+    transform: scale(0.97);
+}
+
+/* 列表组 */
+.list-group-item {
+    border-left: 0;
+    border-right: 0;
+}
+.list-group-item:first-child {
+    border-top: 0;
+}
+
+/* Flash 消息平滑进入 */
+.alert {
+    animation: pageIn .3s ease both;
+}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}用户管理 - 美团医美数据可视化系统{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <h4 class="mb-4"><i class="bi bi-people"></i> 用户管理</h4>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>用户名</th>
+                            <th>姓名</th>
+                            <th>角色</th>
+                            <th>状态</th>
+                            <th>注册时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr id="user-row-{{ user.id }}">
+                            <td>{{ user.id }}</td>
+                            <td>{{ user.username }}</td>
+                            <td>{{ user.name }}</td>
+                            <td>
+                                <span id="role-badge-{{ user.id }}" class="badge {{ 'bg-danger' if user.role == 'admin' else 'bg-primary' }}">
+                                    {{ '管理员' if user.role == 'admin' else '普通用户' }}
+                                </span>
+                            </td>
+                            <td>
+                                <span id="status-badge-{{ user.id }}" class="badge {{ 'bg-success' if user.status == 1 else 'bg-secondary' }}">
+                                    {{ '启用' if user.status == 1 else '禁用' }}
+                                </span>
+                            </td>
+                            <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') if user.created_at else '-' }}</td>
+                            <td>
+                                {% if user.id != current_user.id %}
+                                <button class="btn btn-sm {{ 'btn-outline-secondary' if user.role == 'admin' else 'btn-outline-danger' }} me-1"
+                                        id="role-btn-{{ user.id }}"
+                                        onclick="toggleRole({{ user.id }})">
+                                    {{ '设为普通' if user.role == 'admin' else '设为管理员' }}
+                                </button>
+                                <button class="btn btn-sm {{ 'btn-warning' if user.status == 1 else 'btn-success' }}"
+                                        id="toggle-btn-{{ user.id }}"
+                                        onclick="toggleUser({{ user.id }})">
+                                    {{ '禁用' if user.status == 1 else '启用' }}
+                                </button>
+                                {% else %}
+                                <span class="text-muted">当前用户</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleRole(userId) {
+    fetch('/admin/users/role/toggle/' + userId, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                var badge = document.getElementById('role-badge-' + userId);
+                var btn = document.getElementById('role-btn-' + userId);
+                if (data.role === 'admin') {
+                    badge.className = 'badge bg-danger';
+                    badge.textContent = '管理员';
+                    btn.className = 'btn btn-sm btn-outline-secondary me-1';
+                    btn.textContent = '设为普通';
+                } else {
+                    badge.className = 'badge bg-primary';
+                    badge.textContent = '普通用户';
+                    btn.className = 'btn btn-sm btn-outline-danger me-1';
+                    btn.textContent = '设为管理员';
+                }
+            } else {
+                alert(data.message);
+            }
+        });
+}
+
+function toggleUser(userId) {
+    fetch('/admin/users/toggle/' + userId, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                var badge = document.getElementById('status-badge-' + userId);
+                var btn = document.getElementById('toggle-btn-' + userId);
+                if (data.status === 1) {
+                    badge.className = 'badge bg-success';
+                    badge.textContent = '启用';
+                    btn.className = 'btn btn-sm btn-warning';
+                    btn.textContent = '禁用';
+                } else {
+                    badge.className = 'badge bg-secondary';
+                    badge.textContent = '禁用';
+                    btn.className = 'btn btn-sm btn-success';
+                    btn.textContent = '启用';
+                }
+            } else {
+                alert(data.message);
+            }
+        });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+{% block title %}管理大屏 - 美团医美数据可视化系统{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ===== 大屏英雄区 ===== */
+.dash-hero {
+    background: linear-gradient(135deg, #0f1c3d 0%, #1e3461 55%, #0d2137 100%);
+    border-radius: 14px;
+    padding: 1.75rem 2rem;
+    margin-bottom: 1.25rem;
+    position: relative;
+    overflow: hidden;
+}
+.dash-hero::before {
+    content: '';
+    position: absolute;
+    width: 380px; height: 380px;
+    background: radial-gradient(circle, rgba(79,209,197,.18) 0%, transparent 70%);
+    top: -120px; right: -80px;
+    border-radius: 50%;
+    pointer-events: none;
+}
+.dash-hero::after {
+    content: '';
+    position: absolute;
+    width: 220px; height: 220px;
+    background: radial-gradient(circle, rgba(99,179,237,.12) 0%, transparent 70%);
+    bottom: -60px; left: 40px;
+    border-radius: 50%;
+    pointer-events: none;
+}
+.dash-title {
+    color: #fff;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+.dash-title .dash-sub {
+    font-size: .72rem;
+    opacity: .45;
+    margin-left: auto;
+    letter-spacing: 2px;
+    font-weight: 400;
+}
+
+/* ===== 指标卡片（玻璃拟态） ===== */
+.metric-card {
+    background: rgba(255,255,255,.08);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    color: #fff;
+    text-align: center;
+    transition: transform .25s, background .25s, box-shadow .25s;
+    position: relative;
+    overflow: hidden;
+}
+.metric-card:hover {
+    background: rgba(255,255,255,.14);
+    transform: translateY(-4px);
+    box-shadow: 0 10px 28px rgba(0,0,0,.35);
+}
+.metric-icon { font-size: 1.75rem; opacity: .65; margin-bottom: .3rem; display: block; }
+.metric-value { font-size: 1.65rem; font-weight: 700; line-height: 1.2; }
+.metric-label { font-size: .78rem; opacity: .6; margin-top: .3rem; }
+.metric-card.c-teal  { border-bottom: 3px solid #4fd1c5; }
+.metric-card.c-blue  { border-bottom: 3px solid #63b3ed; }
+.metric-card.c-amber { border-bottom: 3px solid #f6ad55; }
+.metric-card.c-rose  { border-bottom: 3px solid #fc8181; }
+.metric-card.c-purple{ border-bottom: 3px solid #b794f4; }
+
+/* ===== 图表卡片 ===== */
+.chart-card {
+    border: none !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 14px rgba(0,0,0,.07) !important;
+    overflow: hidden;
+    transition: box-shadow .25s, transform .25s;
+}
+.chart-card:hover {
+    box-shadow: 0 6px 24px rgba(0,0,0,.13) !important;
+    transform: translateY(-2px);
+}
+.chart-header {
+    background: #fff;
+    padding: .8rem 1.1rem;
+    border-bottom: 1px solid #f0f3f8;
+    font-weight: 600;
+    font-size: .9rem;
+    color: #2d3748;
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+.chart-badge {
+    font-size: .67rem;
+    background: #ebf4ff;
+    color: #3182ce;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-left: auto;
+    font-weight: 500;
+}
+.chart-empty {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #a0aec0;
+    gap: 8px;
+    font-size: .9rem;
+}
+
+/* ===== 数字滚动动画 ===== */
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.metric-value { animation: fadeUp .7s ease both; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="py-3">
+
+    <!-- 大屏英雄区 -->
+    <div class="dash-hero">
+        <div class="dash-title">
+            <i class="bi bi-display-fill"></i> 美团医美数据大屏
+            <span class="dash-sub">MEDICAL BEAUTY DATA DASHBOARD</span>
+        </div>
+        <div class="row g-3">
+            <div class="col"><div class="metric-card c-teal">
+                <span class="metric-icon"><i class="bi bi-collection"></i></span>
+                <div class="metric-value" id="m-projects">--</div>
+                <div class="metric-label">项目总量</div>
+            </div></div>
+            <div class="col"><div class="metric-card c-blue">
+                <span class="metric-icon"><i class="bi bi-cart-check"></i></span>
+                <div class="metric-value" id="m-sales">--</div>
+                <div class="metric-label">月总销量</div>
+            </div></div>
+            <div class="col"><div class="metric-card c-amber">
+                <span class="metric-icon"><i class="bi bi-star-fill"></i></span>
+                <div class="metric-value" id="m-rating">--</div>
+                <div class="metric-label">平均评分</div>
+            </div></div>
+            <div class="col"><div class="metric-card c-rose">
+                <span class="metric-icon"><i class="bi bi-building"></i></span>
+                <div class="metric-value" id="m-cities">--</div>
+                <div class="metric-label">覆盖城市</div>
+            </div></div>
+            <div class="col"><div class="metric-card c-purple">
+                <span class="metric-icon"><i class="bi bi-tags"></i></span>
+                <div class="metric-value" id="m-categories">--</div>
+                <div class="metric-label">项目品类</div>
+            </div></div>
+        </div>
+    </div>
+
+    <!-- 图表第一行：矩形树图 + 雷达图 -->
+    <div class="row mb-3">
+        <div class="col-md-7 mb-3">
+            <div class="card chart-card">
+                <div class="chart-header">
+                    <i class="bi bi-grid-3x3-gap" style="color:#3182ce"></i> 品类月销量分布
+                    <span class="chart-badge">矩形树图</span>
+                </div>
+                <div class="card-body p-2">
+                    <div id="chart-treemap" style="height:320px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-5 mb-3">
+            <div class="card chart-card">
+                <div class="chart-header">
+                    <i class="bi bi-reception-4" style="color:#805ad5"></i> 热门品类综合表现
+                    <span class="chart-badge">雷达图</span>
+                </div>
+                <div class="card-body p-2">
+                    <div id="chart-radar" style="height:320px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图表第二行：渐变城市柱状图 + 门店玫瑰饼图 -->
+    <div class="row mb-3">
+        <div class="col-md-8 mb-3">
+            <div class="card chart-card">
+                <div class="chart-header">
+                    <i class="bi bi-bar-chart-steps" style="color:#38a169"></i> 城市销量排名 TOP10
+                    <span class="chart-badge">渐变柱状图</span>
+                </div>
+                <div class="card-body p-2">
+                    <div id="chart-cities" style="height:320px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card chart-card">
+                <div class="chart-header">
+                    <i class="bi bi-pie-chart-fill" style="color:#dd6b20"></i> 门店类型销量对比
+                    <span class="chart-badge">玫瑰图</span>
+                </div>
+                <div class="card-body p-2">
+                    <div id="chart-store" style="height:320px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部：快捷操作 + 系统信息 -->
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <div class="card chart-card">
+                <div class="chart-header">
+                    <i class="bi bi-lightning-charge" style="color:#3182ce"></i> 快捷操作
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <a href="{{ url_for('admin.users') }}" class="btn btn-outline-primary w-100 text-start">
+                                <i class="bi bi-people"></i> 用户管理
+                            </a>
+                        </div>
+                        <div class="col-6">
+                            <a href="{{ url_for('admin.data') }}" class="btn btn-outline-success w-100 text-start">
+                                <i class="bi bi-database"></i> 数据管理
+                            </a>
+                        </div>
+                        <div class="col-6">
+                            <a href="{{ url_for('admin.feedbacks') }}" class="btn btn-outline-warning w-100 text-start">
+                                <i class="bi bi-chat-dots"></i> 留言管理
+                            </a>
+                        </div>
+                        <div class="col-6">
+                            <a href="{{ url_for('admin.profile') }}" class="btn btn-outline-info w-100 text-start">
+                                <i class="bi bi-person-circle"></i> 个人中心
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="card chart-card">
+                <div class="chart-header">
+                    <i class="bi bi-info-circle" style="color:#718096"></i> 系统信息
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless mb-0 small">
+                        <tr><td class="text-muted" style="width:35%">系统名称</td><td>美团医美数据可视化系统</td></tr>
+                        <tr><td class="text-muted">技术框架</td><td>Flask + MySQL + ECharts 5</td></tr>
+                        <tr><td class="text-muted">数据来源</td><td>美团平台医美数据</td></tr>
+                        <tr><td class="text-muted">当前用户</td><td>{{ current_user.name }}（{{ current_user.username }}）</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    var PALETTE = ['#4fd1c5','#63b3ed','#f6ad55','#fc8181','#b794f4','#68d391','#f687b3','#76e4f7'];
+
+    /* 数字滚动动画 */
+    function animateCount(id, target, compact) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (target === 0) { el.textContent = '0'; return; }
+        var duration = 1100, startTime = null;
+        function step(ts) {
+            if (!startTime) startTime = ts;
+            var p = Math.min((ts - startTime) / duration, 1);
+            var val = Math.floor(p * target);
+            el.textContent = compact && val >= 10000
+                ? (val / 10000).toFixed(1) + '万'
+                : val.toLocaleString();
+            if (p < 1) requestAnimationFrame(step);
+            else el.textContent = compact && target >= 10000
+                ? (target / 10000).toFixed(1) + '万'
+                : target.toLocaleString();
+        }
+        requestAnimationFrame(step);
+    }
+
+    /* 空状态 */
+    function showEmpty(ids) {
+        ids.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.innerHTML = '<div class="chart-empty"><i class="bi bi-inbox" style="font-size:2rem"></i><span>暂无数据，请先上传数据</span></div>';
+        });
+    }
+
+    /* 初始化图表 */
+    function initCharts(data) {
+        var chartIds = ['chart-treemap', 'chart-radar', 'chart-cities', 'chart-store'];
+        var charts = {};
+        chartIds.forEach(function (id) {
+            charts[id] = echarts.init(document.getElementById(id));
+        });
+
+        /* 1. 矩形树图 */
+        charts['chart-treemap'].setOption({
+            tooltip: { formatter: '{b}\n月销量：{c}单' },
+            series: [{
+                type: 'treemap',
+                data: data.treemap,
+                roam: false,
+                breadcrumb: { show: false },
+                label: { show: true, formatter: '{b}\n{c}', fontSize: 12, color: '#fff' },
+                upperLabel: { show: false },
+                itemStyle: { borderColor: '#fff', borderWidth: 2, gapWidth: 2 },
+                levels: [{
+                    itemStyle: { borderWidth: 3, borderColor: '#f0f4f8', gapWidth: 3 },
+                    colorSaturation: [0.5, 0.85]
+                }],
+                color: PALETTE
+            }]
+        });
+
+        /* 2. 雷达图 */
+        var radarSeriesData = data.radar.series.map(function (d, i) {
+            return {
+                name: d.name,
+                value: d.values,
+                lineStyle: { color: PALETTE[i % PALETTE.length], width: 2 },
+                areaStyle: { color: PALETTE[i % PALETTE.length], opacity: 0.18 },
+                symbol: 'circle', symbolSize: 5
+            };
+        });
+        charts['chart-radar'].setOption({
+            legend: {
+                top: 0, type: 'scroll',
+                textStyle: { fontSize: 11 },
+                data: data.radar.categories
+            },
+            tooltip: { trigger: 'item' },
+            radar: {
+                indicator: data.radar.indicators,
+                center: ['50%', '56%'],
+                radius: '62%',
+                axisLine: { lineStyle: { color: '#e2e8f0' } },
+                splitLine: { lineStyle: { color: '#e2e8f0' } },
+                splitArea: { areaStyle: { color: ['rgba(250,250,250,.4)', 'rgba(240,244,248,.4)'] } },
+                axisName: { fontSize: 11, color: '#4a5568' }
+            },
+            series: [{ type: 'radar', data: radarSeriesData }]
+        });
+
+        /* 3. 城市渐变柱状图 */
+        var cityNames = data.top_cities.names.slice().reverse();
+        var cityValues = data.top_cities.values.slice().reverse();
+        charts['chart-cities'].setOption({
+            tooltip: { trigger: 'axis', formatter: '{b}：{c} 单' },
+            grid: { left: '1%', right: '10%', bottom: '4%', top: '4%', containLabel: true },
+            xAxis: { type: 'value', axisLabel: { fontSize: 11 } },
+            yAxis: { type: 'category', data: cityNames, axisLabel: { fontSize: 12, color: '#4a5568' } },
+            series: [{
+                type: 'bar',
+                data: cityValues,
+                barWidth: '55%',
+                itemStyle: {
+                    borderRadius: [0, 6, 6, 0],
+                    color: {
+                        type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
+                        colorStops: [
+                            { offset: 0, color: '#4fd1c5' },
+                            { offset: 1, color: '#3182ce' }
+                        ]
+                    }
+                },
+                label: { show: true, position: 'right', fontSize: 11, color: '#718096' }
+            }]
+        });
+
+        /* 4. 门店玫瑰饼图 */
+        charts['chart-store'].setOption({
+            tooltip: { trigger: 'item', formatter: '{b}：{c} 单（{d}%）' },
+            legend: { bottom: '2%', type: 'scroll', textStyle: { fontSize: 11 } },
+            color: PALETTE,
+            series: [{
+                type: 'pie',
+                radius: ['18%', '65%'],
+                center: ['50%', '46%'],
+                roseType: 'area',
+                itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+                label: { fontSize: 11, formatter: '{b}\n{d}%' },
+                data: data.store_distribution.data
+            }]
+        });
+
+        /* 响应式 */
+        window.addEventListener('resize', function () {
+            chartIds.forEach(function (id) { charts[id] && charts[id].resize(); });
+        });
+
+        /* 图表联动：点击树图 → 高亮雷达对应品类 */
+        charts['chart-treemap'].on('click', function (params) {
+            var idx = data.radar.categories.indexOf(params.name);
+            if (idx >= 0) {
+                charts['chart-radar'].dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: idx });
+                setTimeout(function () {
+                    charts['chart-radar'].dispatchAction({ type: 'downplay', seriesIndex: 0, dataIndex: idx });
+                }, 1800);
+            }
+        });
+    }
+
+    /* 主流程 */
+    document.addEventListener('DOMContentLoaded', function () {
+        fetch('/admin/api/dashboard')
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                var ov = data.overview;
+                animateCount('m-projects', ov.total_projects);
+                animateCount('m-sales', ov.total_sales, true);
+                document.getElementById('m-rating').textContent = ov.avg_rating || '--';
+                animateCount('m-cities', ov.total_cities);
+                animateCount('m-categories', ov.total_categories);
+
+                if (ov.total_projects === 0) {
+                    showEmpty(['chart-treemap', 'chart-radar', 'chart-cities', 'chart-store']);
+                    return;
+                }
+                initCharts(data);
+            })
+            .catch(function (e) { console.error('Dashboard API error:', e); });
+    });
+}());
+</script>
+{% endblock %}

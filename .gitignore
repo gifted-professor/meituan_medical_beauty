@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+.env
+.venv/
+venv/
+env/
+instance/*.db
+.idea/
+.vscode/
+deploy/mysql-*.zip
+deploy/python-*.exe
+deploy/node-v*-win-x64/
